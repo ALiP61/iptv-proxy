@@ -33,7 +33,9 @@ import (
 	"github.com/ALiP61/iptv-proxy/pkg/config"
 	uuid "github.com/satori/go.uuid"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/autotls"
+  	"github.com/gin-gonic/gin"
+ 	"golang.org/x/crypto/acme/autocert"
 )
 
 var defaultProxyfiedM3UPath = filepath.Join(os.TempDir(), uuid.NewV4().String()+".iptv-proxy.m3u")
@@ -88,6 +90,15 @@ func (c *Config) Serve() error {
 	group := router.Group("/")
 	c.routes(group)
 
+	// HTTPS
+	m := aurocert.Manager{
+		Prompt:		autocert.AcceptTOS,
+		HostPolicy:	autocert.HostWhitelist(os.hostname),
+		Cache:		autocert.DirCache("var/www/.cache"),
+		}
+
+	log.Fatal(autotls.RunWithManager(r, &m))
+		
 	return router.Run(fmt.Sprintf(":%d", c.HostConfig.Port))
 }
 
